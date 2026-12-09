@@ -7,7 +7,7 @@ if getattr(sys, "frozen", False):
     # Built .exe: keep config, mod list, downloads and logs next to the .exe,
     # not in the temporary folder PyInstaller unpacks itself to.
     BASE_DIR = Path(sys.executable).parent
-    BUNDLE_DIR = Path(sys._MEIPASS)
+    BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", BASE_DIR))
 else:
     BASE_DIR = BUNDLE_DIR = Path(__file__).parent
 CONFIG_FILE = BASE_DIR / "config.toml"
@@ -23,9 +23,22 @@ NEXUS_SESSION_COOKIE = _cfg["nexus"]["session_cookie"]
 FILE_CATEGORIES = set(_cfg["nexus"].get("file_categories", ["MAIN"]))
 FALLBACK_CATEGORIES = _cfg["nexus"].get("fallback_categories", ["UPDATE", "OPTIONAL", "MISCELLANEOUS"])
 ALL_FILES_PER_CATEGORY = _cfg["nexus"].get("all_files_per_category", False)
+# Collection entries: skip mods the collection marks as optional.
+INCLUDE_OPTIONAL = _cfg.get("collections", {}).get("include_optional", False)
 
 MOD_LIST = BASE_DIR / _cfg["paths"].get("mod_list", "mods.txt")
 DOWNLOAD_DIR = BASE_DIR / _cfg["paths"].get("download_dir", "downloads")
+
+# Optional: Vortex's flat per-game downloads folder. When set, every finished archive is
+# mirrored to <vortex_downloads>/<game>/<file name>, so Vortex registers it as an existing
+# download and reuses it instead of fetching it again.
+_vortex_dir = str(_cfg["paths"].get("vortex_downloads", "") or "").strip()
+VORTEX_DOWNLOADS = None
+if _vortex_dir:
+    VORTEX_DOWNLOADS = Path(_vortex_dir).expanduser()
+    if not VORTEX_DOWNLOADS.is_absolute():
+        VORTEX_DOWNLOADS = BASE_DIR / VORTEX_DOWNLOADS
+
 LOG_DIR = BASE_DIR / _cfg["paths"].get("log_dir", "logs")
 SESSION_FILE = Path.home() / ".nexus_session.json"
 
@@ -52,6 +65,7 @@ NAME_WIDTH = _cfg["ui"].get("name_width", 45)
 
 OAUTH_URL = "https://users.nexusmods.com/oauth"
 API_URL = "https://api.nexusmods.com/v1"
+GRAPHQL_URL = "https://api.nexusmods.com/v2/graphql"
 DOWNLOAD_URL_ENDPOINT = "https://www.nexusmods.com/Core/Libs/Common/Managers/Downloads?GenerateDownloadUrl"
 CLIENT_ID = "vortex_loopback"
 APP_VERSION = "2.8.2"

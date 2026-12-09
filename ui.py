@@ -2,16 +2,26 @@ import sys
 import threading
 import time
 from collections import deque
+from typing import Any
 
 from rich.console import Console, Group
 from rich.markup import escape
-from rich.progress import BarColumn, DownloadColumn, Progress, TextColumn, TimeRemainingColumn, TransferSpeedColumn
+from rich.progress import (
+    BarColumn,
+    DownloadColumn,
+    Progress,
+    TextColumn,
+    TimeRemainingColumn,
+    TransferSpeedColumn,
+)
 from rich.rule import Rule
 from rich.text import Text
 
 import config
 
-sys.stdout.reconfigure(encoding="utf-8")
+reconfigure = getattr(sys.stdout, "reconfigure", None)
+if reconfigure is not None:  # not every stream (frozen exe, embedded) supports it
+    reconfigure(encoding="utf-8")
 console = Console(force_terminal=True, color_system="truecolor", legacy_windows=False, no_color=False)
 
 progress = Progress(
@@ -44,15 +54,22 @@ LOG_STYLES = {"OK": "green", "SKIP": "dim", "INFO": "cyan", "RETRY": "yellow", "
 
 def open_log():
     global log_path
-    config.LOG_DIR.mkdir(parents=True, exist_ok=True)
-    log_path = config.LOG_DIR / f"{time.strftime('%Y-%m-%d_%H-%M-%S')}.log"
+    try:
+        config.LOG_DIR.mkdir(parents=True, exist_ok=True)
+        log_path = config.LOG_DIR / f"{time.strftime('%Y-%m-%d_%H-%M-%S')}.log"
+    except OSError:
+        log_path = None  # unlucky directory: carry on with the on-screen log only
     return log_path
 
 
 def write_log(text):
-    if log_path is not None:
+    if log_path is None:
+        return
+    try:
         with open(log_path, "a", encoding="utf-8") as fh:
             fh.write(text + "\n")
+    except OSError:
+        pass  # a broken log file must never take the run down
 
 
 def log(level, msg):
@@ -120,7 +137,7 @@ class LogView:
             return Group(*lines)
 
 
-def view(up_next=""):
+def view(up_next: Any = ""):
     return Group("", Header(), "", progress, up_next, "", Rule("[dim]log[/]", style="dim"), LogView())
 
 
@@ -144,7 +161,7 @@ def finish():
         f"\n[bold green]Done[/] in {elapsed} • [green]{stats['downloaded']} downloaded[/] "
         f"({size_str(stats['bytes'])}) • {stats['skipped']} skipped • [red]{stats['failed']} failed[/]"
     )
-    for mod_label, item, reason in failures:
+    for mod_label, _item, reason in failures:
         console.print(f"  [red]✗[/] {escape(mod_label)} [dim]— {escape(reason)}[/]")
     if log_path:
         console.print(f"[dim]Log: {log_path}[/]")

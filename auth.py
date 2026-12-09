@@ -52,7 +52,7 @@ class CallbackHandler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b"<h1>Login complete, you can close this window.</h1>")
 
-    def log_message(self, *args):
+    def log_message(self, format, *args):  # noqa: A002 - matches the base class signature
         pass
 
 
