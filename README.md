@@ -1,8 +1,8 @@
 <h1 align="center">nexus-downloader</h1>
 
 A command-line bulk downloader for [Nexus Mods](https://www.nexusmods.com). Drop
-a list of mod links into `mods.txt` and it works through them one by one,
-picking the right file, downloading it and optionally unpacking it.
+a list of mod or collection links into `mods.txt` and it works through them one
+by one, picking the right file, downloading it and optionally unpacking it.
 
 <br>
 
@@ -30,12 +30,57 @@ The first run creates `config.toml` and an empty `mods.txt`. Then:
 1. Log in on nexusmods.com, open the browser dev tools (**Application >
    Cookies**) and copy the value of `nexusmods_session` into `session_cookie`
    in `config.toml`.
-2. Put your mod links into `mods.txt`, one per line:
+2. Put your mod and collection links into `mods.txt`, one per line:
 
 ```
 https://www.nexusmods.com/skyrimspecialedition/mods/12604
 https://www.nexusmods.com/skyrimspecialedition/mods/266
+https://www.nexusmods.com/games/skyrimspecialedition/collections/2abcde/mods
 ```
+
+### Collections
+
+A collection link is expanded into the mods it contains. Each mod is then
+downloaded in the exact file version the collection pins (not just the current
+main file), so the result matches what Vortex would install. If a pinned file
+has been removed from the mod page, a current file is picked instead and the
+log says so.
+
+- Optional mods are skipped by default; set `include_optional = true` in the
+  `[collections]` section of `config.toml` to get them too.
+- `/revision/<n>` in the link pins a specific revision, otherwise the latest
+  published one is used.
+- Lines starting with `#` are ignored, duplicates (also across collections) are
+  downloaded once, and a collection that fails to resolve is reported as a
+  failure without stopping the rest of the run.
+- Mod links with `?file_id=<n>` download that exact file instead of the main
+  one.
+
+## Handing downloads to Vortex
+
+If you manage the same game with [Vortex](https://www.nexusmods.com/about/vortex/),
+point `vortex_downloads` at its downloads folder:
+
+```toml
+[paths]
+vortex_downloads = "~/.config/steamtinkerlaunch/vortex/downloads"
+```
+
+Every finished archive is then also placed at
+`<vortex_downloads>/<game domain>/<file name>` — flat, exactly as Vortex stores
+downloads. On the next game activation Vortex notices the new archives, looks up
+their metadata on Nexus and reuses them (including for collection installs) instead
+of downloading them again. Already downloaded files are mirrored too, so you can
+enable the setting after the fact.
+
+- The copy is a reflink when the filesystem supports it (`cp --reflink=auto`
+  behaviour: btrfs, XFS with `reflink=1`), a plain copy otherwise — ZFS and ext4
+  cannot clone blocks.
+- Files are copied under a `__vortex_tmp_` name and renamed when complete, so
+  Vortex never registers a half written archive.
+- Only the archive files go there. Never put the per-mod folders (`downloads/<game>/<mod> (<id>)/`)
+  in that directory: Vortex **deletes** everything in its download folder that isn't
+  a known archive.
 
 ## Run
 
@@ -55,6 +100,8 @@ Everything lives in `config.toml`:
 | Setting | What it does |
 |---|---|
 | `file_categories` / `fallback_categories` | Which file categories to download, and what to try if a mod has none of them |
+| `[collections] include_optional` | Also download the mods a collection marks as optional |
+| `[paths] vortex_downloads` | Also put every archive in Vortex's downloads folder so Vortex reuses it (see below) |
 | `max_parallel` | Downloads at the same time (default 2) |
 | `request_delay_s` | Pause between download link requests |
 | `[extract] enabled` | Unpack archives after download, `delete_archive_after` removes them |

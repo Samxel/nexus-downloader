@@ -4,10 +4,20 @@ file_categories = ["MAIN"]
 fallback_categories = ["UPDATE", "OPTIONAL", "MISCELLANEOUS"]
 all_files_per_category = false
 
+[collections]
+# collections pin one specific file per mod; optional mods are skipped by default
+include_optional = false
+
 [paths]
 mod_list = "mods.txt"
 download_dir = "downloads"
 log_dir = "logs"
+# Optional: also place every downloaded archive in Vortex's downloads folder, laid out the way
+# Vortex expects it (<this dir>/<game domain>/<file name>, no subfolders). Vortex then treats
+# it as an existing download and reuses it instead of downloading it again. Files are
+# reflinked where the filesystem supports it (`cp --reflink=auto` behaviour), copied
+# otherwise. Leave it commented out to disable.
+# vortex_downloads = "~/.config/steamtinkerlaunch/vortex/downloads"
 
 [download]
 max_parallel = 2
