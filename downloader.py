@@ -396,7 +396,7 @@ def queue_mod(scanner, entry, pool, slots, futures):
             with stats_lock:
                 stats["todo_bytes"] -= file_size(f)
             record_failure(label, link, str(e))
-            continue
+        # also wait after a failed request, back to back requests get blocked by Cloudflare
         if stop_event.wait(REQUEST_DELAY_S):
             raise Stopped
 
