@@ -17,42 +17,13 @@ from rich.text import Text
 
 from auth import get_token
 from config import (
-    ARCHIVE_EXTENSIONS,
-    CHUNK_SIZE,
-    CONFIG_FILE,
-    CONNECT_TIMEOUT_S,
-    DELETE_ARCHIVE_AFTER_EXTRACT,
-    DOWNLOAD_DIR,
-    DOWNLOAD_RETRIES,
-    EXTRACT,
-    FILE_CATEGORIES,
-    INCLUDE_OPTIONAL,
-    LOG_DIR,
-    MAX_PARALLEL_DOWNLOADS,
-    MAX_QUEUED_LINKS,
-    MOD_LIST,
-    NEXUS_SESSION_COOKIE,
-    READ_TIMEOUT_S,
-    REQUEST_DELAY_S,
-    SCAN_DELAY_S,
-    SEVEN_ZIP,
-    VORTEX_DOWNLOADS,
+    ARCHIVE_EXTENSIONS, CHUNK_SIZE, CONFIG_FILE, NEXUS_SESSION_COOKIE, CONNECT_TIMEOUT_S, DELETE_ARCHIVE_AFTER_EXTRACT, DOWNLOAD_DIR, DOWNLOAD_RETRIES,
+    EXTRACT, FILE_CATEGORIES, INCLUDE_OPTIONAL, LOG_DIR, MAX_PARALLEL_DOWNLOADS, MAX_QUEUED_LINKS, MOD_LIST, READ_TIMEOUT_S,
+    REQUEST_DELAY_S, SCAN_DELAY_S, SEVEN_ZIP, VORTEX_DOWNLOADS,
 )
 from nexus import collection, generate_download_url, mod_files, mod_info
 from ui import (
-    console,
-    finish,
-    fit,
-    hms,
-    log,
-    open_log,
-    progress,
-    record_failure,
-    short,
-    size_str,
-    stats,
-    stats_lock,
-    view,
+    console, finish, fit, hms, log, open_log, progress, record_failure, short, size_str, stats, stats_lock, view,
 )
 
 try:  # fcntl only exists on posix, reflink is a Linux ioctl
