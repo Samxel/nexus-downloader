@@ -348,6 +348,7 @@ class UpNext:
 
 
 submitted = set()
+queued_targets = set()  # the same file can be linked directly and pinned by a collection
 
 
 def queue_mod(scanner, entry, pool, slots, futures):
@@ -363,6 +364,14 @@ def queue_mod(scanner, entry, pool, slots, futures):
         record_failure(f"mod ({mod_id})", link, str(e))
         return
     for f, target, out, done in items:
+        if target in queued_targets:
+            with stats_lock:
+                stats["skipped"] += 1
+                if not done:
+                    stats["todo_bytes"] -= file_size(f)
+            log("SKIP", f"{label} | {target.name} already queued")
+            continue
+        queued_targets.add(target)
         if done:
             with stats_lock:
                 stats["skipped"] += 1
