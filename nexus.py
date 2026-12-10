@@ -54,7 +54,11 @@ def mod_files(domain, mod_id, file_id=None):
         pinned = [f for f in all_files if f["file_id"] == file_id]
         if pinned:
             return pinned
-        log("INFO", f"mod {mod_id}: pinned file {file_id} is gone, picking a current one")
+        # archived files are left out of files.json but can still be fetched one by one
+        try:
+            return [api_get(f"/games/{domain}/mods/{mod_id}/files/{file_id}.json")]
+        except ApiError:
+            raise RuntimeError(f"pinned file {file_id} is no longer available on Nexus") from None
     files = [f for f in all_files if f["category_name"] in FILE_CATEGORIES]
     for category in FALLBACK_CATEGORIES:
         if files:
